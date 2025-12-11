@@ -1,9 +1,16 @@
 package link.rdcn.server.module
 
+import link.rdcn.client.UrlValidator
 import link.rdcn.server.{Anchor, CrossModuleEvent, DftpActionRequest, DftpActionResponse, DftpGetStreamRequest, DftpGetStreamResponse, DftpModule, DftpPutStreamRequest, DftpPutStreamResponse, EventHandler, ServerContext}
-import link.rdcn.struct.DataFrame
+import link.rdcn.struct.{DataFrame, DataStreamSource}
 import link.rdcn.user.UserPrincipal
 import link.rdcn.util.CodecUtils
+import org.json.JSONArray
+import link.rdcn.server.util.{AppConfiguration, getMongoUtil}
+
+import java.io.File
+import java.nio.file.Paths
+import scala.collection.JavaConverters.asJavaIterableConverter
 
 /**
  * @Author renhao
@@ -12,11 +19,17 @@ import link.rdcn.util.CodecUtils
  * @Modified By:
  */
 class UnicatModule extends DftpModule {
+  val config = AppConfiguration.config
+  val mongoUtil = new getMongoUtil(config)
 
   private val actionMethodService = new ActionMethod {
     override def accepts(request: DftpActionRequest): Boolean =
-      request.getActionName() == "hello"
 
+      request.getActionName() match {
+        case "listDatasets" => true
+        case "getDataSet" => true
+        case _ => false
+      }
     /**
     * action 操作：
      * args：actionName：String
@@ -26,10 +39,14 @@ class UnicatModule extends DftpModule {
     *
     * */
 
+
     override def doAction(request: DftpActionRequest, response: DftpActionResponse): Unit = {
+      val map: Map[String, Any] = request.getParameterAsMap()
 
       request.getActionName() match {
-        case "hello" => response.sendData(CodecUtils.encodeString("Welcome"))
+        case "listDatasets" => response.sendData(CodecUtils.encodeString(new JSONArray(mongoUtil.listDataset().asJava).toString()))
+        case "getDataSet" => response.sendData(CodecUtils.encodeString(mongoUtil.getDatasetMeta(map.get("datasetName").get.toString).toString))
+        case _ => null
       }
     }
   }
@@ -45,11 +62,15 @@ class UnicatModule extends DftpModule {
   }
 
   private val  dataFrameProvider = new DataFrameProviderService {
-    override def accepts(dataFrameUrl: String): Boolean =
-      dataFrameUrl == "dacp://0.0.0.0:3102/hello"
+    override def accepts(dataFrameUrl: String): Boolean = true
 
     override def getDataFrame(dataFrameUrl: String, userPrincipal: UserPrincipal)(implicit ctx: ServerContext): DataFrame = {
-      DataFrame.fromSeq(Seq("welcome","faird"))
+
+      val filePathOption: Option[String] = mongoUtil.listDataframes(dataFrameUrl)
+      val path = filePathOption.get
+
+      DataStreamSource.filePath(new File(path), dataFrameUrl)
+        .dataFrame
     }
   }
 
