@@ -45,7 +45,7 @@ class UnicatModule extends DftpModule {
 
       request.getActionName() match {
         case "listDatasets" => response.sendData(CodecUtils.encodeString(new JSONArray(mongoUtil.listDataset().asJava).toString()))
-        case "getDataSet" => response.sendData(CodecUtils.encodeString(mongoUtil.getDatasetMeta(map.get("datasetName").get.toString).toString))
+        case "getDataSet" => response.sendData(CodecUtils.encodeString(mongoUtil.getDatasetMeta(map.get("datasetName").get.toString).getOrElse("{}")))
         case _ => null
       }
     }
