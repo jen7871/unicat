@@ -69,7 +69,7 @@ class UnicatModule extends DftpModule {
       val filePathOption: Option[String] = mongoUtil.listDataframes(dataFrameUrl)
       val path = filePathOption.get
 
-      DataStreamSource.filePath(new File(path), true)
+      DataStreamSource.filePath(new File("/Users/renhao/IdeaProjects/unicat-faird/src/test/resources/data"), true)
         .dataFrame
     }
   }
